@@ -3,13 +3,10 @@ services:
   - type: web
     name: ironweek
     runtime: static
-    buildCommand: ""
+    buildCommand: echo "Pas de build, site statique"
     staticPublishPath: ./public
     headers:
-      - path: /sw.js
-        name: Cache-Control
-        value: no-cache
-      - path: /*.js
+      - path: /*
         name: Cache-Control
         value: no-cache
     routes:
