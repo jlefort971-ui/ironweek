@@ -384,11 +384,14 @@ function vHome() {
   const q = quests();
   const qRow = q2 => `<div class="quest ${q2.done ? 'done' : ''}"><span>${q2.done ? '✅' : '⬜'}</span><div><b>${q2.t}</b>${q2.prog ? `<small>${q2.prog}</small>` : ''}</div>${S.claimed[q2.key] ? '<span class="pill">Réclamé</span>' : q2.done ? `<button class="btn tiny" data-a="claim" data-v="${q2.key}" data-xp="${q2.xp}">+${q2.xp} XP</button>` : `<span class="muted tiny">+${q2.xp} XP</span>`}</div>`;
   const left = Math.round(t.kcal - tot.kcal);
-  return `${header(`${hi}${S.profile.name ? ', ' + esc(S.profile.name) : ''} 👋`, fmtDate(todayKey(), { weekday: 'long', day: 'numeric', month: 'long' }))}
+  return `${header(`${hi}${S.profile.name ? ', ' + esc(S.profile.name) : ''} 👋`)}
     <div class="card streak">
-      <div class="row between"><div class="flame"><span>🔥</span><div><b>${st.cur}</b><small>semaine${st.cur > 1 ? 's' : ''} de streak</small></div></div><div class="right"><small class="muted">Record</small><b>${st.best}</b></div></div>
+      <div class="date">${fmtDate(todayKey(), { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase())}</div>
+      <div class="bignum">${st.cur}</div>
+      <div class="lab">🔥 semaine${st.cur > 1 ? 's' : ''} de streak</div>
       <div class="weekdots">${[0, 1, 2, 3, 4, 5, 6].map(i => { const k = addDays(wk, i); return `<div class="${doneDays.has(k) ? 'done' : ''} ${k === todayKey() ? 'today' : ''}"><small>${DOW[(i + 1) % 7][0]}</small><i></i></div>`; }).join('')}</div>
       <p class="muted">${st.thisWeek >= st.goal ? '✅ Objectif de la semaine atteint, streak sécurisé !' : `${st.thisWeek}/${st.goal} séances cette semaine — encore ${st.goal - st.thisWeek} pour garder ton streak.`}</p>
+      <div class="rec">Record : ${st.best} semaine${st.best > 1 ? 's' : ''}</div>
     </div>
     ${todayCard}
     <button class="card linkcard" data-a="go" data-v="train" data-p="custom">🎯 Créer une séance en choisissant tes muscles <span>›</span></button>
