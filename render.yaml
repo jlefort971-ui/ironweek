@@ -1,0 +1,18 @@
+# Déploiement Render en « Static Site » (gratuit, pas de mise en veille).
+services:
+  - type: web
+    name: ironweek
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: ./public
+    headers:
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /*.js
+        name: Cache-Control
+        value: no-cache
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
