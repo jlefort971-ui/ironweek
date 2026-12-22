@@ -381,7 +381,35 @@ a, .summary .xp, #elapsed, .pr { color: var(--accent-2); }
   transition: left .55s cubic-bezier(.34, 1.45, .64, 1); }
 .tabbar .drop::before { content: ""; position: absolute; left: 10px; top: 7px; width: 17px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .7); transform: rotate(-25deg); }
 .tabbar .drop svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; position: relative; }
-.tabbar .drop.pop { animation: droppop .6s .3s ease-out; }
-@keyframes droppop { 0% { transform: scale(1, 1); } 30% { transform: scale(1.14, .86); } 60% { transform: scale(.94, 1.06); } 100% { transform: scale(1, 1); } }
 #app { padding-bottom: calc(118px + var(--safe-b)); }
-@media (prefers-reduced-motion: reduce) { .tabbar .bump, .tabbar .drop { transition: none; } .tabbar .drop.pop { animation: none; } }
+
+
+/* La goutte s'étire en glissant puis se reforme ; une gouttelette la suit avec un léger retard */
+.tabbar .drop { transform-origin: center; }
+.tabbar.moving.to-right .drop { animation: stretch-r .75s cubic-bezier(.3, .7, .3, 1); }
+.tabbar.moving.to-left .drop { animation: stretch-l .75s cubic-bezier(.3, .7, .3, 1); }
+@keyframes stretch-r {
+  0% { transform: scale(1, 1); border-radius: 50%; }
+  18% { transform: scale(1.38, .78) skewX(-8deg); border-radius: 40% 60% 60% 40% / 50%; }
+  55% { transform: scale(1.12, .9) skewX(-3deg); }
+  75% { transform: scale(.9, 1.1); border-radius: 50%; }
+  90% { transform: scale(1.04, .97); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes stretch-l {
+  0% { transform: scale(1, 1); border-radius: 50%; }
+  18% { transform: scale(1.38, .78) skewX(8deg); border-radius: 60% 40% 40% 60% / 50%; }
+  55% { transform: scale(1.12, .9) skewX(3deg); }
+  75% { transform: scale(.9, 1.1); border-radius: 50%; }
+  90% { transform: scale(1.04, .97); }
+  100% { transform: scale(1, 1); }
+}
+.tabbar .trail { position: absolute; z-index: 1; top: -18px; left: calc(var(--pos) - 9px); width: 18px; height: 18px; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(70% 70% at 35% 30%, #E9C29A, #B98A5E 60%, #7E5634);
+  transition: left .85s cubic-bezier(.25, .8, .25, 1); }
+.tabbar.moving .trail { animation: trail .85s ease-out; }
+@keyframes trail { 0% { opacity: 0; transform: scale(.4); } 15% { opacity: .95; transform: scale(1); } 70% { opacity: .8; transform: scale(.7); } 100% { opacity: 0; transform: scale(.2) translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .tabbar .bump, .tabbar .drop, .tabbar .trail { transition: none; }
+  .tabbar.moving .drop, .tabbar.moving .trail { animation: none; }
+}

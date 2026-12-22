@@ -337,7 +337,8 @@ function tabbar() {
   const from = lastTab ?? idx;
   return `<nav class="tabbar" data-cur="${idx}" style="--i:${from}"><div class="tabs">
     <svg class="bump" viewBox="0 0 120 28" aria-hidden="true"><path class="bump-fill" d="M0 26 C22 26 26 0 60 0 C94 0 98 26 120 26 V28 H0 Z"/><path class="bump-line" d="M0 26 C22 26 26 0 60 0 C94 0 98 26 120 26"/></svg>
-    <span class="drop ${from !== idx ? 'pop' : ''}" aria-hidden="true"><svg viewBox="0 0 24 24">${TAB_ICONS[TABS[idx][0]]}</svg></span>
+    <span class="trail" aria-hidden="true"></span>
+    <span class="drop" aria-hidden="true"><svg viewBox="0 0 24 24">${TAB_ICONS[TABS[idx][0]]}</svg></span>
     ${TABS.map(([v, l], k) => `<button data-a="tab" data-v="${v}" class="${k === idx ? 'on' : ''}" aria-label="${l}" ${k === idx ? 'aria-current="page"' : ''}><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[v]}</svg></span>${l}</button>`).join('')}
   </div></nav>`;
 }
@@ -345,7 +346,12 @@ function tabbar() {
 function animateTabbar() {
   const nav = document.querySelector('.tabbar'); if (!nav) return;
   const idx = +nav.dataset.cur;
-  if (lastTab !== null && lastTab !== idx) requestAnimationFrame(() => requestAnimationFrame(() => nav.style.setProperty('--i', idx)));
+  if (lastTab !== null && lastTab !== idx) {
+    // sens du déplacement : la goutte s'étire vers la droite ou vers la gauche
+    nav.classList.add('moving', idx > lastTab ? 'to-right' : 'to-left');
+    requestAnimationFrame(() => requestAnimationFrame(() => nav.style.setProperty('--i', idx)));
+    setTimeout(() => nav.classList.remove('moving'), 800);
+  }
   lastTab = idx;
 }
 const header = (title, sub = '', right = '') => `<header class="top"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${right}</header>`;
@@ -740,7 +746,7 @@ const A = {
     const ex = S.active.exercises[+el.dataset.ei], s = ex.sets[+el.dataset.si];
     if (!s.done && (s.r === '' || s.r <= 0)) return toast('Indique le nombre de reps');
     s.done = !s.done; save(); render();
-    if (s.done) { vibrate(30); if (!ex.ss) startRest(s.t === 'W' ? Math.min(60, ex.rest) : ex.rest); }
+    if (s.done) { vibrate([8, 40, 20]); if (!ex.ss) startRest(s.t === 'W' ? Math.min(60, ex.rest) : ex.rest); }
   },
   setType: el => { const s = S.active.exercises[+el.dataset.ei].sets[+el.dataset.si]; s.t = { N: 'W', W: 'D', D: 'N' }[s.t]; save(); render(); },
   addSet: el => { const ex = S.active.exercises[+el.dataset.ei], l = ex.sets[ex.sets.length - 1]; ex.sets.push({ t: 'N', w: l?.w ?? '', r: l?.r ?? '', done: false }); save(); render(); },
@@ -789,7 +795,7 @@ const A = {
   importData: () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/json'; i.onchange = () => { const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (!d || typeof d !== 'object' || !('history' in d)) throw 0; S = Object.assign(structuredClone(DEF), d); save(); view = S.profile ? 'home' : 'onboarding'; render(); toast('Données importées'); } catch (e) { toast('Fichier invalide'); } }; r.readAsText(i.files[0]); }; i.click(); },
   reset: () => { if (confirm('Effacer toutes les données de cet appareil ? Action définitive.')) { localStorage.removeItem(KEY); S = structuredClone(DEF); ob = null; view = 'onboarding'; render(); } },
   closeSheet: () => closeSheet(),
-  toggleMuscle: el => { const m = el.dataset.m, a = pick.muscles; pick.muscles = a.includes(m) ? a.filter(x => x !== m) : [...a, m]; pick.list = null; vibrate(10); render(); },
+  toggleMuscle: el => { const m = el.dataset.m, a = pick.muscles; pick.muscles = a.includes(m) ? a.filter(x => x !== m) : [...a, m]; pick.list = null; render(); },
   clearMuscles: () => { pick.muscles = []; pick.list = null; render(); },
   pickDur: el => { pick.duration = +el.dataset.v; if (pick.list) pick.list = generateCustom(pick.muscles, pick.duration); render(); },
   genCustom: () => { if (!pick.muscles.length) return; pick.list = generateCustom(pick.muscles, pick.duration || S.profile.duration); render(); },
@@ -802,6 +808,7 @@ const A = {
 
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
+  vibrate(8); // petite vibration à chaque toucher (Android ; non disponible sur iPhone)
   const fn = A[el.dataset.a]; if (!fn) return;
   e.preventDefault();
   // ferme les menus ⋯ ouverts
