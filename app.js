@@ -50,6 +50,11 @@ function toast(msg) {
   document.body.appendChild(t); setTimeout(() => t.classList.add('show'), 10);
   setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2600);
 }
+// iPhone : Safari ne connaît pas navigator.vibrate, mais son interrupteur natif
+// (<input type="checkbox" switch>) donne un petit retour tactile quand le doigt le touche.
+// Une étiquette invisible posée sur le bouton bascule cet interrupteur caché.
+const vibrationIPhone = !navigator.vibrate && navigator.maxTouchPoints > 0 && 'switch' in HTMLInputElement.prototype;
+const HAPTIC = vibrationIPhone ? '<label class="haptic" for="hapticSwitch" aria-hidden="true"></label>' : '';
 function vibrate(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
 function beep() {
   try {
@@ -339,7 +344,7 @@ function tabbar() {
     <svg class="bump" viewBox="0 0 120 28" aria-hidden="true"><path class="bump-fill" d="M0 26 C22 26 26 0 60 0 C94 0 98 26 120 26 V28 H0 Z"/><path class="bump-line" d="M0 26 C22 26 26 0 60 0 C94 0 98 26 120 26"/></svg>
     <span class="trail" aria-hidden="true"></span>
     <span class="drop" aria-hidden="true"><svg viewBox="0 0 24 24">${TAB_ICONS[TABS[idx][0]]}</svg></span>
-    ${TABS.map(([v, l], k) => `<button data-a="tab" data-v="${v}" class="${k === idx ? 'on' : ''}" aria-label="${l}" ${k === idx ? 'aria-current="page"' : ''}><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[v]}</svg></span>${l}</button>`).join('')}
+    ${TABS.map(([v, l], k) => `<div class="tabw" data-a="tab" data-v="${v}"><button class="${k === idx ? 'on' : ''}" aria-label="${l}" ${k === idx ? 'aria-current="page"' : ''}><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[v]}</svg></span>${l}</button>${HAPTIC}</div>`).join('')}
   </div></nav>`;
 }
 // Après chaque rendu : la goutte part de l'ancien onglet et glisse jusqu'au nouveau
@@ -531,7 +536,7 @@ function vWorkout() {
           <span class="prev">${prev[si] ? `${showW(prev[si].w)}×${prev[si].r}` : '—'}</span>
           <input type="number" inputmode="decimal" step="0.5" data-in="setw" data-ei="${ei}" data-si="${si}" value="${showW(s.w)}" placeholder="0">
           <input type="number" inputmode="numeric" data-in="setr" data-ei="${ei}" data-si="${si}" value="${s.r}" placeholder="0">
-          <button class="check" data-a="setDone" data-ei="${ei}" data-si="${si}">${s.done ? '✓' : ''}</button></div>`).join('')}
+          <span class="hw" data-a="setDone" data-ei="${ei}" data-si="${si}"><button class="check" aria-label="Valider la série">${s.done ? '✓' : ''}</button>${HAPTIC}</span></div>`).join('')}
         </div>
         <div class="row gap"><button class="btn tiny ghost" data-a="addSet" data-ei="${ei}">+ Série</button><button class="btn tiny ghost" data-a="delSet" data-ei="${ei}">− Série</button></div>
         <p class="muted tiny">Touche le numéro pour changer le type : échauffement (É) ou dégressive (D).</p></div>`;
@@ -808,12 +813,18 @@ const A = {
 
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
-  vibrate(8); // petite vibration à chaque toucher (Android ; non disponible sur iPhone)
   const fn = A[el.dataset.a]; if (!fn) return;
-  e.preventDefault();
+  vibrate(8); // petite vibration à chaque toucher sur Android (l'iPhone vibre via l'interrupteur caché)
   // ferme les menus ⋯ ouverts
   document.querySelectorAll('details.menu[open]').forEach(d => d.removeAttribute('open'));
-  fn(el);
+  if (e.target.closest('.haptic')) {
+    // iPhone : on laisse d'abord l'étiquette basculer l'interrupteur (qui vibre),
+    // puis on lance l'action, qui redessine l'écran
+    setTimeout(() => fn(el), 0);
+  } else {
+    e.preventDefault();
+    fn(el);
+  }
 });
 document.addEventListener('input', e => {
   const el = e.target, k = el.dataset.in; if (!k) return;
@@ -838,6 +849,8 @@ document.addEventListener('change', e => {
   if (el.dataset.in === 'photo' && el.files[0]) addPhoto(el.files[0]);
   if (el.dataset.in === 'tool') runTools();
 });
+
+if (vibrationIPhone) document.body.insertAdjacentHTML('beforeend', '<input type="checkbox" switch id="hapticSwitch" class="haptic-switch" tabindex="-1" aria-hidden="true">');
 
 // Rendu initial + service worker
 if (view === 'workout' && !S.active) view = 'home';
